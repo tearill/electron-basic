@@ -1,8 +1,11 @@
 // 整个 App/程序的 主进程
 const { app, BrowserWindow, ipcMain } = require('electron');
+const remote = require('@electron/remote/main');
 const path = require('path');
 const fs = require('fs');
 
+// bridge，允许在渲染进程中直接使用主进程的属性和方法
+remote.initialize();
 function createWindow() {
     const win = new BrowserWindow({
         width: 850,
@@ -10,6 +13,8 @@ function createWindow() {
         webPreferences: {
             // 添加 preload 脚本
             preload: path.resolve(__dirname, 'preload.js'),
+            // 集成 Node 环境，打破沙盒环境
+            nodeIntegration: true
         }
     });
     win.loadFile('index.html');
@@ -59,14 +64,16 @@ app.on('ready', () => {
     // ipc 通信：主进程 => 渲染进程
     let count = 1;
     const win = createWindow();
+    // 激活 remote 模块，允许在渲染进程中直接使用主进程的属性和方法
+    remote.enable(win.webContents);
     // 等渲染进程加载完成后再发送，避免首次消息在监听注册前丢失
     win.webContents.once('did-finish-load', () => {
         win.webContents.send('update-counter', count);
-        setInterval(() => {
-            count += 3;
+        // setInterval(() => {
+        //     count += 3;
 
-            // 向渲染进程发送事件
-            win.webContents.send('update-counter', count);
-        }, 3000);
+        //     // 向渲染进程发送事件
+        //     win.webContents.send('update-counter', count);
+        // }, 3000);
     });
 });
